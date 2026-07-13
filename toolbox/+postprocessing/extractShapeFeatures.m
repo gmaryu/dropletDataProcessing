@@ -26,11 +26,15 @@ featuresRaw = smoothAndDeriveSignals(raw, P);
 [nucCycleInfo, cycles] = segmentPeakToPeakCycles(cycleBoundaryTable, featuresRaw, nDroplets, nTime);
 nucCycleInfo = applyCycleQC(nucCycleInfo, P);
 [normCycles, shapeCycles] = normalizeCycleSignals(cycles, phase, nPhasePoints);
+rawNormCycles = normCycles;  % raw-amplitude snapshot for the waveforms output
+% B-plan: rescale amplitude-bearing traces by the batch cyto-only reference so
+% features are cross-batch comparable without a phase-composition-skewed z-score.
+normCycles = applyCytoReferenceNormalization(normCycles, nucCycleInfo.CycleInDroplet, cytoRef, P);
 [nucCycleInfo, ~] = extractCycleFeatures(nucCycleInfo, normCycles, shapeCycles, featuresRaw, cytoRef, phase, nPhasePoints, P);
 nucCycleInfo = addWithinDropletCycleLengthContext(nucCycleInfo, P);
 if nargout > 1
     waveforms = struct( ...
-        'normNuc', normCycles.nuc, 'normCyto', normCycles.cyto, 'normTotal', normCycles.total, ...
+        'normNuc', rawNormCycles.nuc, 'normCyto', rawNormCycles.cyto, 'normTotal', rawNormCycles.total, ...
         'shapeNuc', shapeCycles.nuc, 'shapeCyto', shapeCycles.cyto, 'shapeTotal', shapeCycles.total, ...
         'phase', phase, 'nPhasePoints', nPhasePoints);
 end

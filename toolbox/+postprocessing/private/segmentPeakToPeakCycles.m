@@ -30,6 +30,8 @@ function [nucCycleInfo, cycles] = segmentPeakToPeakCycles(cycleBoundaryTable, X,
         cycles.NCvolRatio{c} = X.NCvolRatio(row, frameIdx);
         cycles.nucCytoRatio{c} = X.nucCytoRatio(row, frameIdx);
         cycles.nucMinusCyto{c} = X.nucMinusCyto(row, frameIdx);
+        cycles.totalCytoRatio{c} = X.totalCytoRatio(row, frameIdx);
+        cycles.totalMinusCyto{c} = X.totalMinusCyto(row, frameIdx);
 
         meta = updateSegmentationMeta(meta, c, row, idx1, idx2, troughIdx, X.total, frameIdx);
         meta.NaNFractionNucVol(c) = mean(isnan(cycles.nucVol{c}));

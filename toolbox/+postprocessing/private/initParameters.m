@@ -5,6 +5,13 @@ function P = initParameters()
     P.detectSmoothWindow = 1;   % retained for compatibility; no independent peak detection is done
     P.featureSmoothWindow = 1;  % 1 = no smoothing for feature extraction
 
+    %% B-plan cross-batch normalization (signal level, cyto-only reference)
+    % When true, amplitude-bearing traces are rescaled by the batch's Nuc(-)
+    % cytoplasmic trough/swing before feature extraction (see
+    % applyCytoReferenceNormalization). Ratio & timing/shape features are
+    % unaffected; only absolute-amplitude and difference features change.
+    P.useCytoRefAmplitudeNormalization = true;
+
     %% Cycle QC
     P.minCycleLength = 5;
     P.maxCycleLength = inf;

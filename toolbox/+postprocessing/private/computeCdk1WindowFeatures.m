@@ -13,6 +13,14 @@ function F = computeCdk1WindowFeatures(F, c, normCycles, shapeCycles, phase, win
     F.InterphaseNucCytoRatioMax(c) = max(ratioTrace, [], "omitnan");
     F.InterphaseNucCytoRatioP90(c) = prctileOmitNaN(ratioTrace, P.interphasePercentileForState2);
 
+    % Whole-droplet(total)-vs-cytoplasm interphase separation. Ratio form is
+    % nuclear-size robust; the raw difference keeps absolute magnitude. Both are
+    % emitted so the batch-transfer analysis can pick whichever is more stable.
+    F.InterphaseTotalMinusCytoMean(c) = mean(normCycles.totalMinusCyto(c, iw), "omitnan");
+    F.InterphaseTotalCytoRatioMean(c) = mean(normCycles.totalCytoRatio(c, iw), "omitnan");
+    F.InterphaseTotalCytoRatioP90(c) = ...
+        prctileOmitNaN(normCycles.totalCytoRatio(c, iw), P.interphasePercentileForState2);
+
     [earlyW, lateInterphaseW] = splitWindowInHalf(iw);
     F.EarlyInterphaseNucCytoRatioMean(c) = mean(normCycles.nucCytoRatio(c, earlyW), "omitnan");
     F.LateInterphaseNucCytoRatioMean(c) = mean(normCycles.nucCytoRatio(c, lateInterphaseW), "omitnan");
