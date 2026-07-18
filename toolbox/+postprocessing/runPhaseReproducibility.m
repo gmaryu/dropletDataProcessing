@@ -90,6 +90,10 @@ if strlength(opts.saveDir) > 0
     savefig(fig, fullfile(opts.saveDir, "phase_reproducibility.fig"));
     exportgraphics(fig, fullfile(opts.saveDir, "phase_reproducibility.png"), "Resolution", 200);
     writetable(combined, fullfile(opts.saveDir, "phase_reproducibility_cycles.csv"));
+    % Save the fitted geometry so it can be transferred to future batches with
+    % postprocessing.applyPhaseGMM (the unsupervised counterpart of
+    % applyPhaseClassifier / supervised_phase_model.mat).
+    save(fullfile(opts.saveDir, "phase_gmm_model.mat"), "model");
     fprintf("saved reproducibility outputs to %s\n", opts.saveDir);
 end
 

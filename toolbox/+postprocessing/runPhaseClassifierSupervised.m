@@ -19,9 +19,13 @@ function out = runPhaseClassifierSupervised(Ts, batchNames, labels, opts)
 %                 (Phase in {1,2,3}). BatchName may be string or numeric; it is
 %                 matched against batchNames as text.
 %   opts (name-value):
-%     .featNames    : shape features to classify on. default the 4-axis set
+%     .featNames    : shape features to classify on. default the 5-axis set
 %                     [CytoDistanceCorr, InterphaseTotalCytoRatioP90,
-%                      InterphaseNucCytoRatioSlope, TimeToHalfActivation_nuc]
+%                      InterphaseNucCytoRatioSlope, TimeToHalfActivation_nuc,
+%                      MaxSlopeLate_nucShape]. The last axis sharpens P3 (the late
+%                      pre-mitotic nuclear rise); it is a timing/shape feature, so
+%                      amplitude-based late features (which proved batch-unstable)
+%                      are deliberately not used.
 %     .discrimType  : fitcdiscr type, "pseudolinear" (default) | "pseudoquadratic"
 %     .confThreshold: max-posterior below this is flagged Transitional. default 0.6
 %     .xVar/.yVar/.sizeVar : scatter columns (validation only, not used to classify)
@@ -36,7 +40,7 @@ arguments
     Ts cell
     batchNames string
     labels table
-    opts.featNames string = ["CytoDistanceCorr","InterphaseTotalCytoRatioP90","InterphaseNucCytoRatioSlope","TimeToHalfActivation_nuc"]
+    opts.featNames string = ["CytoDistanceCorr","InterphaseTotalCytoRatioP90","InterphaseNucCytoRatioSlope","TimeToHalfActivation_nuc","MaxSlopeLate_nucShape"]
     opts.discrimType (1,1) string {mustBeMember(opts.discrimType,["pseudolinear","pseudoquadratic","linear","quadratic"])} = "pseudolinear"
     opts.confThreshold (1,1) double = 0.6
     opts.xVar (1,1) string = "InterphaseNCvolRatioMean"

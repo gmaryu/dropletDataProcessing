@@ -23,6 +23,7 @@ validateRawMatrices(raw);
 [nDroplets, nTime] = size(raw.total);
 [~, cycleBoundaryTable, traceInfo] = prepareCycleBoundaryTable(dataSet, traceInfo, nDroplets); %#ok<ASGLU>
 featuresRaw = smoothAndDeriveSignals(raw, P);
+interval = dataSet.FrameToMin;
 [nucCycleInfo, cycles] = segmentPeakToPeakCycles(cycleBoundaryTable, featuresRaw, nDroplets, nTime);
 nucCycleInfo = applyCycleQC(nucCycleInfo, P);
 [normCycles, shapeCycles] = normalizeCycleSignals(cycles, phase, nPhasePoints);
@@ -32,6 +33,7 @@ rawNormCycles = normCycles;  % raw-amplitude snapshot for the waveforms output
 normCycles = applyCytoReferenceNormalization(normCycles, nucCycleInfo.CycleInDroplet, cytoRef, P);
 [nucCycleInfo, ~] = extractCycleFeatures(nucCycleInfo, normCycles, shapeCycles, featuresRaw, cytoRef, phase, nPhasePoints, P);
 nucCycleInfo = addWithinDropletCycleLengthContext(nucCycleInfo, P);
+nucCycleInfo.CycleLength = nucCycleInfo.CycleLength .* interval;
 if nargout > 1
     waveforms = struct( ...
         'normNuc', rawNormCycles.nuc, 'normCyto', rawNormCycles.cyto, 'normTotal', rawNormCycles.total, ...
