@@ -1,13 +1,21 @@
-function out = runPhaseReproducibility(Ts, batchNames, opts)
-%RUNPHASEREPRODUCIBILITY  Transfer-type phase reproducibility across batches.
+function out = runPhaseGMM(Ts, batchNames, opts)
+%RUNPHASEGMM  Train the transfer-type (unsupervised) phase GMM across batches.
 %
-% Fits a 3-component GMM on ONE representative batch's Cdk1 shape features, then
-% APPLIES that fixed cluster geometry to every other (other-day) batch via a
-% within-batch z-score (structure transfer, NOT a pooled fit; NOT absolute
-% thresholds). Phases are numbered by CytoDistanceCorr (the only monotone-across-
-% batches axis). The success gate is visual: an N/C-ratio vs Period scatter,
-% coloured by phase, with droplet volume as marker size, that looks coherent on
-% BOTH the representative and the transferred batches.
+% Unsupervised counterpart of postprocessing.runPhaseClassifierSupervised, and the
+% training entry point for postprocessing.applyPhaseGMM. Fits a 3-component GMM on
+% Cdk1 shape features and numbers the phases by CytoDistanceCorr (the only
+% monotone-across-batches axis). Two fit modes (opts.fitMode):
+%   "pooled"   : fit ONE GMM on the pooled cycles of ALL batches (fixed pooled
+%                z-score stats), then score every batch with it. Use when the model
+%                should represent the whole training corpus (the build_phase_models
+%                default). Batch-composition differences are part of the fit.
+%   "repBatch" : fit on ONE representative batch, then TRANSFER that fixed cluster
+%                geometry to every other (other-day) batch. This doubles as a
+%                reproducibility check that 3-phase structure recurs across extracts.
+% Either way the transfer/apply standardization is FIXED (the fitted model's stored
+% mean/std), NOT a within-batch re-z-score and NOT absolute thresholds. The success
+% gate is visual — an N/C-ratio vs Period scatter, coloured by phase, with droplet
+% volume as marker size, that looks coherent on every batch.
 %
 % The clustering features NEVER include N/C ratio, period, cycle number, volume
 % or condition — those are Stage-B validation quantities shown only in the plot.
@@ -19,12 +27,17 @@ function out = runPhaseReproducibility(Ts, batchNames, opts)
 %     .featNames : string array of feature columns to cluster on. The first axis
 %                  numbers the phases and should be CytoDistanceCorr.
 %                  default ["CytoDistanceCorr","InterphaseNucCytoRatioP90","TimeToHalfActivation_nuc"]
-%     .repIdx    : index into Ts of the representative (fit) batch. default 1
+%     .fitMode   : "pooled" (fit on all batches' pooled cycles) | "repBatch" (fit
+%                  on opts.repIdx and transfer). default "pooled".
+%     .repIdx    : index into Ts of the representative batch. Used as the fit batch
+%                  when fitMode=="repBatch"; only marks the rep in the plot otherwise.
+%                  default 1
 %     .covarianceType : GMM covariance "diagonal"|"full"|"spherical". default
 %                  "diagonal" (full-cov overfits orientation with small clusters).
-%     .standardize : transfer standardization "fixed"|"withinBatch". default
-%                  "fixed" (apply the rep batch's z-score stats; do NOT re-center
+%     .standardize : apply-time standardization "fixed"|"withinBatch". default
+%                  "fixed" (apply the fitted model's z-score stats; do NOT re-center
 %                  per batch, which would erase real phase-composition differences).
+%                  Ignored (forced "fixed") when fitMode=="pooled".
 %     .xVar      : scatter x column. default "InterphaseNCvolRatioMean" (N/C ratio)
 %     .yVar      : scatter y column. default "CycleLength" (period)
 %     .sizeVar   : marker-size column. default "InterphaseDropletVolMean" (volume)
@@ -37,6 +50,7 @@ arguments
     Ts cell
     batchNames string
     opts.featNames string = ["CytoDistanceCorr","InterphaseNucCytoRatioP90","TimeToHalfActivation_nuc"]
+    opts.fitMode (1,1) string {mustBeMember(opts.fitMode,["pooled","repBatch"])} = "pooled"
     opts.repIdx (1,1) double = 1
     opts.covarianceType (1,1) string {mustBeMember(opts.covarianceType,["diagonal","full","spherical"])} = "diagonal"
     opts.standardize (1,1) string {mustBeMember(opts.standardize,["fixed","withinBatch"])} = "fixed"
@@ -50,18 +64,29 @@ assert(numel(Ts) == numel(batchNames), "Ts and batchNames must have the same len
 featNames = opts.featNames;
 nB = numel(Ts);
 
-% ---- fit on the representative batch ----
-[Xrep, ~] = featureMatrix(Ts{opts.repIdx}, featNames);
-model = fitPhaseModel(Xrep, featNames, opts.covarianceType);
-fprintf("runPhaseReproducibility: fit on '%s' (n=%d), cov=%s, transfer standardize=%s, phases %s\n", ...
-    batchNames(opts.repIdx), size(Xrep,1), opts.covarianceType, opts.standardize, mat2str(model.counts));
+% ---- fit the GMM (pooled across all batches, or on the representative batch) ----
+if opts.fitMode == "pooled"
+    parts = cell(nB,1);
+    for b = 1:nB, parts{b} = featureMatrix(Ts{b}, featNames); end
+    Xfit = vertcat(parts{:});
+    standardize = "fixed";   % pooled stats are the reference frame; never re-z-score per batch
+    fitLabel = "pooled(all)";
+else
+    Xfit = featureMatrix(Ts{opts.repIdx}, featNames);
+    standardize = opts.standardize;
+    fitLabel = "repBatch " + batchNames(opts.repIdx);
+end
+model = fitPhaseModel(Xfit, featNames, opts.covarianceType);
+model.fitMode = opts.fitMode;
+fprintf("runPhaseGMM: fit=%s (n=%d), cov=%s, apply standardize=%s, phases %s\n", ...
+    fitLabel, size(Xfit,1), opts.covarianceType, standardize, mat2str(model.counts));
 
 % ---- transfer to every batch and collect a combined table ----
 parts = cell(nB,1);
 for b = 1:nB
     T = Ts{b};
     [Xb, rowok] = featureMatrix(T, featNames);
-    [phase, postConf] = applyPhaseModel(model, Xb, opts.standardize);
+    [phase, postConf] = applyPhaseModel(model, Xb, standardize);
 
     tb = table();
     tb.BatchName = repmat(batchNames(b), sum(rowok), 1);
@@ -88,7 +113,9 @@ fig = plotReproducibilityGrid(combined, batchNames, opts);
 if strlength(opts.saveDir) > 0
     if ~exist(opts.saveDir, "dir"), mkdir(opts.saveDir); end
     savefig(fig, fullfile(opts.saveDir, "phase_reproducibility.fig"));
-    exportgraphics(fig, fullfile(opts.saveDir, "phase_reproducibility.png"), "Resolution", 200);
+    fig.Renderer = "painters";                                 % vector renderer (opengl would rasterise)
+    exportgraphics(fig, fullfile(opts.saveDir, "phase_reproducibility.pdf"), "ContentType","vector");  % Illustrator-editable master
+    exportgraphics(fig, fullfile(opts.saveDir, "phase_reproducibility.png"), "Resolution", 200);       % raster preview
     writetable(combined, fullfile(opts.saveDir, "phase_reproducibility_cycles.csv"));
     % Save the fitted geometry so it can be transferred to future batches with
     % postprocessing.applyPhaseGMM (the unsupervised counterpart of
@@ -128,7 +155,7 @@ function model = fitPhaseModel(X, featNames, covarianceType)
 
     anchorCol = find(featNames == "CytoDistanceCorr", 1);
     if isempty(anchorCol)
-        warning("runPhaseReproducibility:noAnchor", ...
+        warning("runPhaseGMM:noAnchor", ...
             "CytoDistanceCorr not among features; numbering phases by the first feature instead.");
         anchorCol = 1;
     end

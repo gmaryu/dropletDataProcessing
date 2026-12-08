@@ -48,7 +48,7 @@ function f = plotDurationStartTime(dataSet, varargin)
     % ---- Period length calculation ----
     idx = dataSet.info(dataSet.info.IGNORED == 0, :);
     ptm = nan * zeros(size(idx, 1), 99);
-    for i = 1:size(idx)
+    for i = 1:size(idx, 1)
         pid = idx.POS_ID(i);
         did = idx.TRACK_ID(i);
         pcycle = dataSet.cycle(bitand(dataSet.cycle.POS_ID == pid, dataSet.cycle.TRACK_ID == did), :);

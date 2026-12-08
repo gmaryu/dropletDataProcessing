@@ -48,7 +48,7 @@ function [f, plMat] = plotPeriodLength(dataSet, varargin)
     idxCont = dataSet.info(dataSet.info.IGNORED == 0, :);
     maxCycle = max(dataSet.cycle.CYCLE_ID(dataSet.cycle.IGNORED == 0));
     ptmCont = nan * zeros(size(idxCont, 1), maxCycle+1);
-    for i = 1:size(idxCont)
+    for i = 1:size(idxCont, 1)
         pid = idxCont.POS_ID(i);
         did = idxCont.TRACK_ID(i);
         pcycle = dataSet.cycle((dataSet.cycle.POS_ID == pid & dataSet.cycle.TRACK_ID == did & ...

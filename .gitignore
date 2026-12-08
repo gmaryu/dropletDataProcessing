@@ -36,3 +36,6 @@ codegen/
 debug/
 
 .DS_Store
+
+# Analysis outputs (figures, .fig, models)
+/results/

@@ -1,5 +1,5 @@
 function out = runPhaseClassification(nucData, dataSet, traceInfo, resultDataPath, batchName, conditionLabel, saveDir, applyModel)
-%RUNPHASECLASSIFICATION  End-to-end Stage A phase classification for one batch.
+%RUNPHASECLASSIFICATION  Phase classification for one batch. (RULE-BASED and GMM)
 %
 % Shape-only (N/C-, period-, condition-free) 3-state classification of Cdk1
 % cycles, with an unsupervised GMM (primary) and a data-driven rule (independent

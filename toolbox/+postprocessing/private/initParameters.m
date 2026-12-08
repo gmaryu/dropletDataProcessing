@@ -34,6 +34,17 @@ function P = initParameters()
     P.minFramesAfterTroughForLossSearch = 1;
     P.excludeLastNPhasePointsFromInterphase = 3;
 
+    %% Cycle-START / END geometry (context only; never a classifier feature)
+    % N/C and nuclear volume in a FIXED absolute-time window right after interphase
+    % start (Cdk1 trough). Unlike the interphase MEAN, this is set before most of the
+    % cycle elapses, so it is not inflated by a long cycle letting the nucleus grow
+    % longer (reverse causation period -> size). Used by the period-decomposition.
+    % The END window (same length, just before interphase end = NEB) gives the N/C
+    % the nucleus reached, so interphase growth and the mitotic reset can be split.
+    P.startGeometryWindowMin = 10;      % window length (min) after start / before end
+    P.startGeometryMinValidPoints = 2;  % fewer finite frames in a window -> NaN
+    P.minGrowthDtMin = 5;               % start->end window-centre gap below this -> no end/growth
+
     %% State 1: cytoplasmic-like waveform
     P.useCorrForState1 = true;
     P.useRMSEForState1 = true;

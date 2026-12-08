@@ -32,6 +32,7 @@ rawNormCycles = normCycles;  % raw-amplitude snapshot for the waveforms output
 % features are cross-batch comparable without a phase-composition-skewed z-score.
 normCycles = applyCytoReferenceNormalization(normCycles, nucCycleInfo.CycleInDroplet, cytoRef, P);
 [nucCycleInfo, ~] = extractCycleFeatures(nucCycleInfo, normCycles, shapeCycles, featuresRaw, cytoRef, phase, nPhasePoints, P);
+nucCycleInfo = addCycleWindowGeometry(nucCycleInfo, featuresRaw, interval, P);  % context only
 nucCycleInfo = addWithinDropletCycleLengthContext(nucCycleInfo, P);
 nucCycleInfo.CycleLength = nucCycleInfo.CycleLength .* interval;
 if nargout > 1

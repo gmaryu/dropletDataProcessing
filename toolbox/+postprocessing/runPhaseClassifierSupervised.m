@@ -1,7 +1,7 @@
 function out = runPhaseClassifierSupervised(Ts, batchNames, labels, opts)
 %RUNPHASECLASSIFIERSUPERVISED  Supervised 3-phase Cdk1 classifier (production).
 %
-% Companion to the unsupervised postprocessing.runPhaseReproducibility. The
+% Companion to the unsupervised postprocessing.runPhaseGMM. The
 % unsupervised GMM is kept as independent evidence that 3-phase Cdk1 structure
 % EXISTS (blind-label agreement ~0.87); this function instead trains a supervised
 % discriminant on hand-labeled cycles to place the P1/P2/P3 boundaries where the
@@ -86,7 +86,9 @@ if strlength(opts.saveDir) > 0
     writetable(combined, fullfile(opts.saveDir,"supervised_phase_cycles.csv"));
     save(fullfile(opts.saveDir,"supervised_phase_model.mat"), "model", "lobo");
     if isgraphics(fig)
-        exportgraphics(fig, fullfile(opts.saveDir,"supervised_phase_scatter.png"), "Resolution", 200);
+        fig.Renderer = "painters";                                 % vector renderer (opengl would rasterise)
+        exportgraphics(fig, fullfile(opts.saveDir,"supervised_phase_scatter.pdf"), "ContentType","vector");  % Illustrator-editable master
+        exportgraphics(fig, fullfile(opts.saveDir,"supervised_phase_scatter.png"), "Resolution", 200);       % raster preview
     end
     fprintf("saved supervised outputs to %s\n", opts.saveDir);
 end
